@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبۆردی زیرەکی خوێندکار</title>
+    <style>
+        :root { --primary: #6c5ce7; --bg: #a29bfe; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, var(--bg), #81ecec); min-height: 100vh; margin: 0; display: flex; flex-direction: column; align-items: center; padding-bottom: 20px; }
+        header { padding: 20px; display: flex; gap: 20px; color: white; font-weight: bold; font-size: 1.2em; cursor: pointer; }
+        .content { background: rgba(255,255,255,0.9); padding: 20px; border-radius: 20px; width: 90%; max-width: 450px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: fadeIn 0.5s; }
+        .active { display: block; }
+        .card { background: #f9f9f9; padding: 15px; border-radius: 12px; margin: 10px 0; border-right: 5px solid var(--primary); display: flex; justify-content: space-between; align-items: center; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+        .day-box { border: 1px solid #ddd; padding: 5px; border-radius: 5px; background: white; min-height: 60px; font-size: 0.75em; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <span onclick="show('home')">🏠 هۆم</span>
+    <span onclick="show('calendar')">📅 کالێندەر</span>
+    <span onclick="show('tip')">💡 تیک</span>
+</header>
+
+<div id="home" class="content active">
+    <h3>وانەکان</h3>
+    <input type="text" id="lName" placeholder="ناوی وانە...">
+    <button onclick="addLesson()">زیادکردن</button>
+    <div id="lessonList"></div>
+</div>
+
+<div id="calendar" class="content">
+    <h3>ڕۆژژمێر</h3>
+    <div class="calendar-grid" id="calGrid"></div>
+</div>
+
+<div id="tip" class="content">
+    <h3>تێبینی و ئەرک</h3>
+    <input type="text" id="tipText" placeholder="نووسین...">
+    <input type="file" id="tipFile" accept="image/*,video/*,application/pdf">
+    <button onclick="addTip()">زیادکردن</button>
+    <div id="tipList"></div>
+</div>
+
+<script>
+    // دروستکردنی ڕۆژژمێر
+    const cal = document.getElementById('calGrid');
+    for(let i=1; i<=30; i++) {
+        cal.innerHTML += `<div class="day-box">${i}<br><input type="text" class="cal-note" style="width:90%; border:none; background:transparent;" placeholder="..."></div>`;
+    }
+
+    // هێنانی داتاکان لە پاشەکەوت
+    window.addEventListener('load', () => {
+        document.getElementById('lessonList').innerHTML = localStorage.getItem('lessons') || '';
+        document.getElementById('tipList').innerHTML = localStorage.getItem('tips') || '';
+        if(localStorage.getItem('calNotes')) {
+            let notes = JSON.parse(localStorage.getItem('calNotes'));
+            document.querySelectorAll('.cal-note').forEach((input, i) => input.value = notes[i] || '');
+        }
+    });
+
+    function saveData() {
+        localStorage.setItem('lessons', document.getElementById('lessonList').innerHTML);
+        localStorage.setItem('tips', document.getElementById('tipList').innerHTML);
+        let notes = [];
+        document.querySelectorAll('.cal-note').forEach(input => notes.push(input.value));
+        localStorage.setItem('calNotes', JSON.stringify(notes));
+    }
+
+    function show(id) {
+        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function addLesson() {
+        let name = document.getElementById('lName').value;
+        if(!name) return;
+        let div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<div><strong>${name}</strong><br><input type="file" onchange="handleFile(this)">
+                 <a class="file-link" style="display:none; color:blue;" target="_blank">کردنەوەی فایل</a></div>
+                 <button onclick="this.parentElement.remove(); saveData()" style="background:red">🗑️</button>`;
+        document.getElementById('lessonList').appendChild(div);
+        document.getElementById('lName').value = '';
+        saveData();
+    }
+
+    function handleFile(input) {
+        let reader = new FileReader();
+        let link = input.nextElementSibling;
+        reader.onload = (e) => {
+            link.href = e.target.result;
+            link.style.display = 'block';
+            saveData();
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function addTip() {
+        let text = document.getElementById('tipText').value;
+        let file = document.getElementById('tipFile').files[0];
+        let div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<div><p>${text}</p><a class="file-link" target="_blank">فایل</a></div>
+                         <button onclick="this.parentElement.remove(); saveData()" style="background:red">🗑️</button>`;
+        if(file) {
+            let reader = new FileReader();
+            reader.onload = (e) => div.querySelector('.file-link').href = e.target.result;
+            reader.readAsDataURL(file);
+        }
+        document.getElementById('tipList').appendChild(div);
+        document.getElementById('tipText').value = '';
+        saveData();
+    }
+
+    document.getElementById('calGrid').addEventListener('input', saveData);
+</script>
+
+</body>
+</html>
